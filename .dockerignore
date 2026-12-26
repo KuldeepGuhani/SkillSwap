@@ -1,0 +1,15 @@
+**
+!pom.xml
+!src/
+!src/main/
+!src/main/**
+!frontend/
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/src/
+!frontend/src/**
+!frontend/index.html
+!frontend/vite.config.js
+**/*.p12
+**/*.pem
+**/.env*

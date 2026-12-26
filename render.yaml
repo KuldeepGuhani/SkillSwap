@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: skillswap
+    runtime: docker
+    plan: free
+    healthCheckPath: /index.html
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_USER
+        sync: false
+      - key: DATABASE_PASSWORD
+        sync: false
+      - key: MAIL_SCRIPT_URL
+        sync: false
+      - key: MAIL_SECRET
+        sync: false

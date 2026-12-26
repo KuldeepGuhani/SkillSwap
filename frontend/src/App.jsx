@@ -1,0 +1,286 @@
+import React, { useEffect, useState } from 'react'
+import { LoaderCircle, Compass, Moon, Sun } from 'lucide-react'
+import { MessagesSquare } from 'lucide-react'
+import Chat from './Chat'
+import { useInbox } from './hooks/useInbox'
+
+import { Navigate, NavLink, useLocation, useNavigate } from 'react-router-dom'
+import {
+  LayoutDashboard,
+  BookOpen,
+  Users,
+  Inbox,
+  Video,
+  Star,
+  Bell,
+  UserRound,
+  LogOut,
+  RefreshCw,
+  Menu,
+} from 'lucide-react'
+import '@fontsource-variable/manrope'
+import './style.css'
+import Auth, { Brand } from './Auth'
+import AccountAction from './pages/AccountAction'
+import { loadDashboard, logout, request, restoreSession, explain } from './api'
+import Page from './pages/Page'
+import { MemberReviews } from './pages/Reviews'
+import Avatar from './components/Avatar'
+import AccountCard, { panels } from './components/AccountCard'
+const pages = [
+  ['', 'Dashboard', LayoutDashboard],
+  ['discover', 'Discover', Compass],
+  ['skills', 'My skills', BookOpen],
+  ['matches', 'Matches', Users],
+  ['requests', 'Requests', Inbox],
+  ['sessions', 'Sessions', Video],
+  ['messages', 'Messages', MessagesSquare],
+  ['reviews', 'Reviews', Star],
+  ['notifications', 'Notifications', Bell],
+  ['profile', 'My profile', UserRound],
+]
+function App() {
+  const [dark, setDark] = useState(() => localStorage.getItem('skillswap.theme') === 'dark')
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', dark)
+    localStorage.setItem('skillswap.theme', dark ? 'dark' : 'light')
+  }, [dark])
+  const inbox = useInbox()
+  const unread = Object.values(inbox.unread).reduce((a, b) => a + b, 0)
+  const [data, set] = useState(null)
+  const [error, fail] = useState('')
+  const [busy, lock] = useState(false)
+  const [message, tell] = useState('')
+  const [menu, open] = useState(false)
+  const [route, id] = useLocation().pathname.slice(1).split('/')
+  const page = Object.hasOwn(panels, route) ? '' : route
+  const [panel, show] = useState(null)
+  const navigate = useNavigate()
+  useEffect(() => {
+    if (Object.hasOwn(panels, route)) {
+      show(route)
+      navigate('/', { replace: true })
+    }
+  }, [route, navigate])
+  function toggle(name) {
+    open(false)
+    show((value) => (value === name ? null : name))
+  }
+  function trigger(name) {
+    return {
+      'data-panel': name,
+      'aria-haspopup': 'dialog',
+      'aria-expanded': panel === name,
+      'aria-controls': panel === name ? 'account-card' : undefined,
+      onClick: () => toggle(name),
+      disabled: !data,
+    }
+  }
+  async function refresh() {
+    try {
+      set(await loadDashboard())
+      fail('')
+    } catch (e) {
+      fail(explain(e))
+    }
+  }
+  async function act(url, method, body, text) {
+    if (busy) return
+    lock(true)
+    try {
+      await request(url, method, body)
+      await refresh()
+      tell(text)
+      return true
+    } catch (e) {
+      await refresh()
+      fail(explain(e))
+    } finally {
+      lock(false)
+    }
+  }
+  useEffect(() => {
+    refresh()
+  }, [])
+  useEffect(() => {
+    open(false)
+    window.scrollTo(0, 0)
+  }, [page, id])
+  useEffect(() => {
+    if (!message) return
+    const timer = setTimeout(() => tell(''), 3000)
+    return () => clearTimeout(timer)
+  }, [message])
+  useEffect(() => {
+    if (!data || busy) return
+    let alive = true
+    const poll = async () => {
+      if (document.hidden) return
+      try {
+        const notices = await request('/notifications')
+        if (alive && JSON.stringify(notices) !== JSON.stringify(data.notices)) await refresh()
+      } catch (e) {
+        if (alive) fail(explain(e))
+      }
+    }
+    const timer = setInterval(poll, 15000)
+    window.addEventListener('focus', poll)
+    return () => {
+      alive = false
+      clearInterval(timer)
+      window.removeEventListener('focus', poll)
+    }
+  }, [data, busy])
+  const count = data?.notices.filter((n) => !n.readAt).length || 0
+  return (
+    <div className="app">
+      {menu && <button className="shade" aria-label="Close menu" onClick={() => open(false)} />}
+      <aside className={menu ? 'open' : ''}>
+        <Brand />
+        <nav>
+          {pages.map(([path, title, Icon]) =>
+            Object.hasOwn(panels, path) ? (
+              <button key={path} {...trigger(path)}>
+                <Icon size={19} />
+                {title}
+                {path === 'notifications' && count > 0 && <b>{count}</b>}
+              </button>
+            ) : (
+              <NavLink
+                end={!path}
+                key={path}
+                to={'/' + path}
+                onClick={() => {
+                  show(null)
+                  open(false)
+                }}
+              >
+                <Icon size={19} />
+                {title}
+                {path === 'messages' && unread > 0 && <b>{unread}</b>}
+              </NavLink>
+            ),
+          )}
+        </nav>
+        <div className="mt-auto">
+          <button className="plain w-full" onClick={() => setDark(!dark)}>
+            {dark ? <Sun size={18} /> : <Moon size={18} />}
+            {dark ? 'Light mode' : 'Dark mode'}
+          </button>
+          <button
+            className="plain w-full"
+            onClick={() =>
+              logout().catch(() => fail('Could not sign out. Check your connection and try again.'))
+            }
+          >
+            <LogOut size={18} />
+            Sign out
+          </button>
+        </div>
+      </aside>
+      <header>
+        <button className="plain menu" aria-label="Menu" onClick={() => open(true)}>
+          <Menu />
+        </button>
+        <h3 className="mr-auto">{pages.find((p) => p[0] === page)?.[1] || 'Dashboard'}</h3>
+        <button className="plain" aria-label="Refresh" disabled={busy} onClick={refresh}>
+          <RefreshCw size={18} />
+        </button>
+        <button
+          className="plain relative"
+          aria-label={'Notifications ' + count}
+          {...trigger('notifications')}
+        >
+          <Bell size={21} />
+          {count > 0 && <b>{count}</b>}
+        </button>
+        {data && (
+          <button aria-label="Profile" {...trigger('profile')}>
+            <Avatar person={data.me} />
+          </button>
+        )}
+      </header>
+      {panel && data && (
+        <AccountCard
+          key={panel}
+          panel={panel}
+          data={data}
+          act={act}
+          busy={busy}
+          count={count}
+          error={error}
+          close={() => show(null)}
+        />
+      )}
+      <main className="content">
+        {error && (!panel || !data) && (
+          <div role="alert">
+            {error} <button onClick={refresh}>Retry</button>
+          </div>
+        )}
+        {message && <div role="status">{message}</div>}
+        <fieldset disabled={busy}>
+          {data ? (
+            page === 'messages' ? (
+              <Chat data={data} id={id} inbox={inbox} Avatar={Avatar} />
+            ) : page === 'reviews' && id && /^\d+$/.test(id) ? (
+              <MemberReviews key={id} id={id} />
+            ) : (
+              <Page data={data} page={page} act={act} />
+            )
+          ) : (
+            !error && (
+              <div className="grid min-h-[60dvh] place-items-center text-[var(--purple)]">
+                <LoaderCircle size={38} className="motion-safe:animate-spin" aria-hidden="true" />
+                <span className="sr-only" role="progressbar" aria-label="Loading SkillSwap" />
+              </div>
+            )
+          )}
+        </fieldset>
+      </main>
+    </div>
+  )
+}
+function isAppPath(path) {
+  return (
+    typeof path === 'string' &&
+    (pages.some(([name]) => path === '/' + name) || /^\/(reviews|messages)\/\d+$/.test(path))
+  )
+}
+
+export default function Session() {
+  const { pathname, state: routeState } = useLocation()
+  const [state, setState] = useState('loading')
+  useEffect(() => {
+    restoreSession()
+      .then((ok) => setState(ok ? 'signed-in' : 'guest'))
+      .catch(() => setState('offline'))
+  }, [])
+  if (['/forgot-password', '/reset-password', '/verify-email'].includes(pathname)) {
+    return <AccountAction key={pathname} action={pathname.slice(1)} />
+  }
+  if (state === 'signed-in') {
+    if (isAppPath(pathname)) return <App />
+    const next = pathname === '/login' && isAppPath(routeState?.from) ? routeState.from : '/'
+    return <Navigate to={next} replace />
+  }
+  if (state === 'guest') {
+    if (pathname === '/login') return <Auth />
+    return <Navigate to="/login" replace state={{ from: isAppPath(pathname) ? pathname : '/' }} />
+  }
+  return (
+    <main className="grid min-h-dvh place-items-center text-[var(--purple)]">
+      {state === 'loading' ? (
+        <LoaderCircle
+          size={38}
+          className="motion-safe:animate-spin"
+          aria-label="Loading SkillSwap"
+        />
+      ) : (
+        <div role="alert">
+          Could not reach SkillSwap. <button onClick={() => location.reload()}>Retry</button>
+        </div>
+      )}
+    </main>
+  )
+}

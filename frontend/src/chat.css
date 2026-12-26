@@ -1,0 +1,142 @@
+.chat-layout {
+  display: grid;
+  grid-template-columns: minmax(190px, 30%) minmax(0, 1fr);
+  height: calc(100dvh - 155px);
+  min-height: 340px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  overflow: hidden;
+}
+.chat-list {
+  border-right: 1px solid var(--line);
+  padding: 12px;
+  overflow: auto;
+}
+.chat-list h3 {
+  margin: 12px 8px 20px;
+}
+.chat-list a,
+.thread-top,
+.composer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+}
+.chat-list a {
+  color: inherit;
+  border-radius: 13px;
+  font-size: 14px;
+  padding: 12px 8px;
+}
+.chat-list a:hover,
+.chat-list [aria-current] {
+  background: #f0edff;
+  color: var(--purple);
+}
+.chat-list b {
+  margin-left: auto;
+  background: var(--purple);
+  color: white;
+  padding: 3px 8px;
+  border-radius: 12px;
+}
+.thread {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.thread-top {
+  border-bottom: 1px solid var(--line);
+}
+.thread-top a {
+  display: none;
+}
+.thread-log {
+  background: #f8f8fd;
+  flex: 1;
+  overflow: auto;
+  padding: 18px;
+}
+.chat-empty {
+  display: grid;
+  text-align: center;
+  place-items: center;
+  align-content: center;
+  padding: 24px;
+  height: 100%;
+}
+.chat-empty svg {
+  color: var(--purple);
+  width: 54px;
+  height: 54px;
+  padding: 13px;
+  background: #eeeaff;
+  border-radius: 16px;
+  margin-bottom: 16px;
+}
+.bubble {
+  width: fit-content;
+  max-width: 82%;
+  margin-bottom: 12px;
+  font-size: 15px;
+}
+.bubble div {
+  border-radius: 15px 15px 15px 3px;
+  background: white;
+  padding: 10px 15px;
+  white-space: pre-wrap;
+  box-shadow: 0 1px 5px #16142d0d;
+}
+.outgoing {
+  margin-left: auto;
+}
+.outgoing div {
+  color: white;
+  background: var(--purple);
+  border-radius: 15px 15px 3px 15px;
+}
+.bubble time {
+  display: block;
+  font-size: 11px;
+  margin-top: 5px;
+  color: var(--muted);
+}
+.outgoing time {
+  text-align: right;
+}
+.composer {
+  border-top: 1px solid var(--line);
+}
+.composer input {
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f5f5fa;
+}
+.composer button {
+  padding: 13px;
+}
+@media (max-width: 720px) {
+  .chat-layout {
+    grid-template-columns: 100%;
+    height: calc(100dvh - 112px);
+    min-height: 280px;
+  }
+  .thread-top a {
+    display: flex;
+  }
+  .chat-open .chat-list,
+  .chat-layout > .chat-empty {
+    display: none;
+  }
+  .chat-list {
+    border: 0;
+  }
+  .thread-log,
+  .composer {
+    padding: 12px;
+  }
+}

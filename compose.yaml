@@ -1,0 +1,41 @@
+services:
+  app:
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/skillswap
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-skillswap_local_only}
+      SKILLSWAP_BASE_URL: http://localhost:8090
+      SKILLSWAP_OUTBOX: /tmp/skillswap-mail
+    ports:
+      - "127.0.0.1:8090:8080"
+
+  postgres:
+    image: postgres:17
+    # Windows Java can send the legacy name for Asia/Kolkata.
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        ln -sf Kolkata /usr/share/zoneinfo/Asia/Calcutta
+        exec docker-entrypoint.sh postgres
+    environment:
+      POSTGRES_DB: skillswap
+      POSTGRES_USER: kuldeep
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-skillswap_local_only}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kuldeep -d skillswap"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  pgdata:
+

@@ -1,0 +1,105 @@
+.swap-confirm {
+  margin: auto;
+  width: min(410px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  border-radius: 24px;
+  background: white;
+  color: #201f36;
+  box-shadow: 0 24px 75px #14102f40;
+}
+.swap-confirm::backdrop {
+  background: rgb(15 12 38 / 52%);
+  backdrop-filter: blur(4px);
+}
+.confirm-content {
+  position: relative;
+  padding: 32px 26px 26px;
+  text-align: center;
+}
+.confirm-icon {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin: auto;
+  border-radius: 50%;
+  background: #ffedf0;
+  color: #bc3652;
+  box-shadow: inset 0 0 0 5px #ffffff50;
+}
+.confirm-icon.complete {
+  color: #6447d3;
+  background: #eee9ff;
+}
+.swap-confirm h2 {
+  font-size: 23px;
+  margin: 20px 0 10px;
+}
+.swap-confirm p {
+  font-size: 15px;
+  line-height: 1.6;
+  margin: 0 auto 24px;
+}
+.swap-confirm .confirm-content button.confirm-close {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  padding: 9px;
+  width: auto;
+  color: var(--muted);
+  border-radius: 50%;
+}
+.confirm-close:hover {
+  background: #8882ac20;
+}
+.confirm-buttons {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.swap-confirm .confirm-buttons button {
+  width: auto;
+  flex: 1 1 auto;
+  padding: 12px 14px;
+}
+.swap-confirm .primary:not(.complete) {
+  background: #be3451;
+}
+.swap-confirm .primary:not(.complete):hover {
+  background: #a52240;
+}
+.dark .swap-confirm {
+  background: #25243a;
+  color: #faf9ff;
+  border: 1px solid var(--line);
+}
+.dark .confirm-icon {
+  color: #ff9eb4;
+  background: #4e2a40;
+  box-shadow: none;
+}
+.dark .confirm-icon.complete {
+  color: #c7bbff;
+  background: #43366c;
+}
+@media (max-width: 410px) {
+  .confirm-content {
+    padding: 26px 18px 18px;
+  }
+  .confirm-buttons {
+    flex-direction: column-reverse;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .swap-confirm[open] {
+    animation: confirm-in 180ms ease-out;
+  }
+  @keyframes confirm-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.96);
+    }
+  }
+}

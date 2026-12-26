@@ -1,0 +1,62 @@
+.account-screen {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: radial-gradient(circle at 20% 10%, #795bf520, transparent 55%);
+}
+.account-screen form {
+  width: min(420px, 100%);
+  padding: clamp(20px, 5vw, 36px);
+}
+.account-screen h2 {
+  margin: 16px 0 8px;
+  font-size: 26px;
+}
+.account-screen a {
+  display: block;
+  text-align: center;
+  margin-top: 20px;
+  font-size: 14px;
+}
+.account-screen .primary {
+  margin-top: 22px;
+}
+.account-icon {
+  background: #ede8ff;
+  color: #6447cf;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 18px;
+  margin-top: 28px;
+}
+.entry .forgot-link {
+  display: block;
+  text-align: right;
+  font-size: 13px;
+  margin: -8px 0 12px;
+}
+.verification {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.account-card .editor .verification button {
+  width: auto;
+  font-size: 13px;
+  min-height: 32px;
+}
+@media (max-height: 620px) {
+  .entry .forgot-link {
+    margin: 5px 0 0;
+  }
+}
+@media (max-height: 348px) {
+  .entry .mobilebrand {
+    display: none;
+  }
+}
