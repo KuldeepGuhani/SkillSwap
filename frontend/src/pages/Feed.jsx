@@ -34,6 +34,7 @@ function Modal({ title, close, children }) {
 }
 
 function PostImage({ post, file }) {
+  const placeholder = useRef(null)
   const [src, setSrc] = useState('')
   const [failed, fail] = useState(false)
   useEffect(() => {
@@ -60,9 +61,23 @@ function PostImage({ post, file }) {
         if (active) fail(true)
       }
     }
-    load()
+    let observer
+    if (file || !window.IntersectionObserver || !placeholder.current) load()
+    else {
+      observer = new IntersectionObserver(
+        ([entry]) => {
+          if (active && entry.isIntersecting) {
+            observer.disconnect()
+            load()
+          }
+        },
+        { rootMargin: '300px' },
+      )
+      observer.observe(placeholder.current)
+    }
     return () => {
       active = false
+      observer?.disconnect()
       if (url) URL.revokeObjectURL(url)
     }
   }, [file, post.id, post.imageVersion])
@@ -74,7 +89,9 @@ function PostImage({ post, file }) {
       alt={file ? 'Image preview' : 'Attachment from ' + post.displayName}
     />
   ) : (
-    <LoaderCircle className="animate-spin" />
+    <div ref={placeholder} className="grid min-h-32 place-items-center">
+      <LoaderCircle className="animate-spin" />
+    </div>
   )
 }
 
@@ -242,7 +259,7 @@ function Editor({ post, data, close, saved }) {
   )
 }
 
-function PostCard({ post, me, edit, reload, block }) {
+function PostCard({ post, me, edit, reload, block, updatePost }) {
   const path = '/posts/' + post.id
   const [likes, openLikes] = useState(false)
   const [comments, show] = useState(null),
@@ -270,9 +287,23 @@ function PostCard({ post, me, edit, reload, block }) {
   }
   async function change(url, method, body) {
     await request(url, method, body)
+    if (url === path + '/like') {
+      const liked = method === 'put'
+      updatePost((current) => ({
+        ...current,
+        liked,
+        likeCount: Math.max(0, current.likeCount + Number(liked) - Number(current.liked)),
+      }))
+      return
+    }
     if (url.includes('/comments')) {
-      type('')
+      if (method === 'post') type('')
+      updatePost((current) => ({
+        ...current,
+        commentCount: Math.max(0, current.commentCount + (method === 'post' ? 1 : -1)),
+      }))
       await thread()
+      return
     }
     reload((url === path && method === 'delete') || url.endsWith('/reports'))
   }
@@ -496,6 +527,16 @@ export default function Feed({ data, act }) {
             <PostCard
               key={p.id}
               post={p}
+              updatePost={(update) =>
+                set((current) =>
+                  current?.url !== url
+                    ? current
+                    : {
+                        ...current,
+                        posts: current.posts.map((row) => (row.id === p.id ? update(row) : row)),
+                      },
+                )
+              }
               me={data.me}
               edit={() => edit(p)}
               reload={(removed) => (removed && id ? search({}) : reload())}

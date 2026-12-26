@@ -81,7 +81,7 @@ function Illustration() {
   )
 }
 
-export default function Auth({ accountLinks }) {
+export default function Auth({ accountLinks, onSignedIn }) {
   const [register, setRegister] = useState(false)
   const [createdEmail, setCreatedEmail] = useState('')
   const [show, setShow] = useState(false)
@@ -105,6 +105,7 @@ export default function Auth({ accountLinks }) {
       }
       setCreatedEmail('')
       await login(input)
+      onSignedIn()
     } catch (err) {
       setError(explain(err, true))
       setBusy(false)

@@ -40,11 +40,10 @@ export async function createAccount({ displayName, email, password }) {
 
 export async function login({ email, password }) {
   await exclusive(async () => {
-    await browser('login', { email, password })
+    const { data } = await browser('login', { email, password })
+    access = data.accessToken
     windows.postMessage('login')
   })
-  // Keep the router's return destination in this history entry.
-  location.reload()
 }
 
 export async function logout() {
@@ -121,41 +120,53 @@ export function explain(error, auth = false) {
   )
 }
 
+export async function memberCards(ids) {
+  const batches = []
+  for (let i = 0; i < ids.length; i += 50) {
+    batches.push(request('/users/cards', 'post', { ids: ids.slice(i, i + 50) }))
+  }
+  const cards = (await Promise.all(batches)).flat()
+  return Object.fromEntries(cards.map((card) => [card.id, card]))
+}
+
 export async function loadDashboard() {
-  const [community, me, catalog, skills, matches, sent, received, active, history, notices] =
-    await Promise.all(
-      [
-        '/users/me/community',
-        '/users/me',
-        '/skills',
-        '/users/me/skills',
-        '/users/me/matches',
-        '/swap-requests/sent',
-        '/swap-requests/received',
-        '/swap-sessions/active',
-        '/swap-sessions/history',
-        '/notifications',
-      ].map((path) => request(path)),
-    )
+  const [
+    community,
+    me,
+    catalog,
+    skills,
+    matches,
+    sent,
+    received,
+    active,
+    history,
+    notices,
+    reviewed,
+  ] = await Promise.all(
+    [
+      '/users/me/community',
+      '/users/me',
+      '/skills',
+      '/users/me/skills',
+      '/users/me/matches',
+      '/swap-requests/sent',
+      '/swap-requests/received',
+      '/swap-sessions/active',
+      '/swap-sessions/history',
+      '/notifications',
+      '/users/me/reviewed-sessions',
+    ].map((path) => request(path)),
+  )
   const ids = new Set([
     me.id,
     ...matches.map((m) => m.id),
     ...sent.map((s) => s.recipientId),
     ...received.map((r) => r.senderId),
   ])
-  const people = {}
-  await Promise.all(
-    [...ids].map(async (id) => {
-      people[id] = await request('/users/' + id)
-    }),
-  )
-  await Promise.all(
-    matches.map(async (m) => {
-      people[m.id].skills = await request('/users/' + m.id + '/skills')
-    }),
-  )
-  const reviews = await request('/users/' + me.id + '/reviews')
-  const reviewed = await request('/users/me/reviewed-sessions')
+  const [people, reviews] = await Promise.all([
+    memberCards([...ids]),
+    request('/users/' + me.id + '/reviews'),
+  ])
   return {
     community,
     me,
