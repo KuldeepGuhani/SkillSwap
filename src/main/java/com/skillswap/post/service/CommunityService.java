@@ -36,7 +36,9 @@ public class CommunityService {
             SELECT p.id, p.content, p.type, p.language, p.created_at AS "createdAt", p.updated_at AS "updatedAt",
                 u.id AS "authorId", u.display_name AS "displayName", u.profile_image_url AS "profileImageUrl",
                 s.id AS "skillId", s.name AS "skillName",
-                (SELECT count(*) FROM post_likes WHERE post_id=p.id) AS "likeCount",
+                (SELECT version FROM post_images WHERE post_id=p.id) AS "imageVersion",
+                (SELECT count(*) FROM post_likes l WHERE post_id=p.id AND NOT EXISTS
+                    (SELECT 1 FROM hidden_members WHERE viewer=:me AND member=l.member_id)) AS "likeCount",
                 EXISTS (SELECT 1 FROM post_likes WHERE post_id=p.id AND member_id=:me) AS liked,
                 (SELECT count(*) FROM post_comments c WHERE c.post_id=p.id AND NOT EXISTS
                     (SELECT 1 FROM hidden_members WHERE viewer=:me AND member=c.author_id)) AS "commentCount"
@@ -59,6 +61,35 @@ public class CommunityService {
         var rows = db.sql(SELECT+" AND p.id=:id").param("me",me).param("id",id).query().listOfRows();
         if (rows.isEmpty()) throw new ResponseStatusException(NOT_FOUND);
         return rows.getFirst();
+    }
+
+    public List<Map<String,Object>> likers(long me, long id, long before) {
+        author(me,id);
+        return db.sql("""
+                SELECT u.id, u.display_name AS "displayName", u.profile_image_url AS "profileImageUrl"
+                FROM post_likes l JOIN users u ON u.id=l.member_id
+                WHERE l.post_id=? AND u.id<? AND NOT EXISTS
+                    (SELECT 1 FROM hidden_members WHERE viewer=? AND member=u.id)
+                ORDER BY u.id DESC LIMIT 25
+                """).params(id,before,me).query().listOfRows();
+    }
+
+    public byte[] image(long me, long id) {
+        author(me,id);
+        return db.sql("SELECT image FROM post_images WHERE post_id=?").param(id)
+                .query((rs,n) -> rs.getBytes(1)).optional()
+                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND));
+    }
+
+    public void saveImage(long id, byte[] image) {
+        if (image == null) {
+            db.sql("DELETE FROM post_images WHERE post_id=?").param(id).update();
+        } else {
+            db.sql("""
+                    INSERT INTO post_images VALUES (?,?,?)
+                    ON CONFLICT(post_id) DO UPDATE SET image=excluded.image, version=excluded.version
+                    """).params(id,image,UUID.randomUUID().toString()).update();
+        }
     }
 
     private long author(long me, long id) {

@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest
+@SpringBootTest(properties="skillswap.account-links=true")
 @org.springframework.test.context.event.RecordApplicationEvents
 class AuthTests {
     @Autowired org.springframework.test.context.event.ApplicationEvents events;

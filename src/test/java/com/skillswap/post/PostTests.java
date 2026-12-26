@@ -116,4 +116,26 @@ class PostTests {
         mvc.perform(get(path).header("Authorization",reader)).andExpect(status().isNotFound());
         mvc.perform(get(path).header("Authorization",owner)).andExpect(status().isOk());
     }
+    @Test
+    void photoAndLikeListRespectVisibility() throws Exception {
+        var buffer = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(30,10,1),"png",buffer);
+        var body = new org.springframework.mock.web.MockMultipartFile("post","post.json","application/json",tip.getBytes());
+        var image = new org.springframework.mock.web.MockMultipartFile("image","demo.png","image/png",buffer.toByteArray());
+        mvc.perform(multipart("/api/posts").file(body).file(image).header("Authorization",owner)).andExpect(status().isCreated());
+        var latest = posts.findAllByOrderByCreatedAtDescIdDesc(org.springframework.data.domain.PageRequest.of(0,1))
+                .getContent().getFirst();
+        String reader=login("Peer"), path="/api/posts/"+latest.getId();
+        var result=mvc.perform(get(path+"/image").header("Authorization",reader)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsByteArray();
+        var decoded=javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(result));
+        Assertions.assertEquals(30,decoded.getWidth());
+        Assertions.assertEquals(10,decoded.getHeight());
+        mvc.perform(put(path+"/like").header("Authorization",reader)).andExpect(status().isOk());
+        mvc.perform(get(path+"/likes").header("Authorization",owner)).andExpect(jsonPath("$[0].displayName").value("Peer"))
+                .andExpect(jsonPath("$[0].email").doesNotExist());
+        mvc.perform(put("/api/users/{id}/block",latest.getAuthor().getId()).header("Authorization",reader)).andExpect(status().isOk());
+        mvc.perform(get(path+"/likes").header("Authorization",owner)).andExpect(jsonPath("$").isEmpty());
+        mvc.perform(get(path+"/image").header("Authorization",reader)).andExpect(status().isNotFound());
+    }
 }

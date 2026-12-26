@@ -51,7 +51,8 @@ export default function Discover({ data, act }) {
   return (
     <section className="discover">
       <h1>Find a learning partner</h1>
-      <p>Explore members by what they teach and what they want to learn.</p>
+      <p>Browse other members or use Matches to find people who want to swap skills with you.</p>
+      <p className="text-sm">Language filters use the learning languages members save in My profile.</p>
       <div className="filters card">
         <label className="search">
           Name or skill
@@ -87,10 +88,10 @@ export default function Discover({ data, act }) {
         ))}
         <label>
           Language
-          <select {...input('language')}>
+          <select aria-label="Learning language" {...input('language')}>
             <option value="">Any language</option>
             {data.community.languages.map((l) => (
-              <option key={l}>{l}</option>
+              <option key={l} value={l}>{l}</option>
             ))}
           </select>
         </label>
@@ -136,7 +137,11 @@ export default function Discover({ data, act }) {
           ))}
         </div>
       ) : !result.members.length ? (
-        <div className="empty">No members found. Try a different skill or clear the filters.</div>
+        <div className="empty">
+          {query.language
+            ? `No other members match these filters with ${query.language} in their profile. Try Any language or clear the filters.`
+            : 'No members found. Try a different skill or clear the filters.'}
+        </div>
       ) : (
         <div className="cards">
           {result.members.map((m) => {
@@ -162,7 +167,7 @@ export default function Discover({ data, act }) {
                     {m.location}
                   </p>
                 )}
-                {m.languages && <small>{m.languages}</small>}
+                <small>Languages: {m.languages || 'Not set'}</small>
                 {m.bio && <p>{m.bio}</p>}
                 <small className="mt-4">Can teach</small>
                 <span>{m.teaches || 'No skills selected'}</span>

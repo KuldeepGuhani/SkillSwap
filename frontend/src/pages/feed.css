@@ -134,3 +134,24 @@ aside {
     margin-left: 0;
   }
 }
+.post-image {
+  display: block;
+  max-height: min(60vh, 560px);
+  max-width: 100%;
+  object-fit: contain;
+  margin: 12px auto;
+  border-radius: 12px;
+}
+.feed-modal .post-image {
+  max-height: 170px;
+}
+.feed-modal input[type='file'] {
+  max-width: 100%;
+  font-size: 13px;
+}
+.feed-modal input::file-selector-button {
+  color: var(--purple);
+  font-weight: 700;
+  cursor: pointer;
+  margin-right: 10px;
+}
