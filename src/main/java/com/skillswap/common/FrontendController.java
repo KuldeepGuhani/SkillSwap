@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 @Profile({"render", "local"})
 public class FrontendController {
     @GetMapping({"/", "/login", "/forgot-password", "/reset-password", "/verify-email",
-            "/skills", "/matches", "/requests", "/sessions", "/discover", "/notifications",
+            "/feed", "/skills", "/matches", "/requests", "/sessions", "/discover", "/notifications",
             "/profile", "/messages", "/messages/{id}", "/reviews", "/reviews/{id}"})
     public String page() {
         return "forward:/index.html";

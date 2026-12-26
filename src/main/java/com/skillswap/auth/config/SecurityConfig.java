@@ -34,7 +34,7 @@ class SecurityConfig {
             auth.requestMatchers(HttpMethod.POST, "/api/auth/forgot-password", "/api/auth/reset-password",
                     "/api/auth/verify-email").permitAll();
             auth.requestMatchers(HttpMethod.GET, "/", "/index.html", "/assets/**", "/login",
-                    "/forgot-password", "/reset-password", "/verify-email", "/skills", "/matches",
+                    "/forgot-password", "/reset-password", "/verify-email", "/feed", "/skills", "/matches",
                     "/requests", "/sessions", "/discover", "/notifications", "/profile",
                     "/messages", "/messages/*", "/reviews", "/reviews/*").permitAll();
 

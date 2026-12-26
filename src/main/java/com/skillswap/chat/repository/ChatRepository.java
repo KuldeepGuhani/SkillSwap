@@ -22,6 +22,9 @@ public interface ChatRepository extends JpaRepository<ChatMessage, Long> {
             """)
     List<UnreadCount> unread(long me);
 
+    @Query(nativeQuery=true, value="SELECT EXISTS(SELECT 1 FROM hidden_members WHERE viewer=:me AND member=:partner)")
+    boolean blocked(long me, long partner);
+
     @Modifying
     @Query("""
             update ChatMessage m set m.readAt = :now where m.sender.id = :partner

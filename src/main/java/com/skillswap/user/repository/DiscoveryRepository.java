@@ -12,7 +12,9 @@ public interface DiscoveryRepository extends Repository<User, Long> {
             FROM users u
             LEFT JOIN (SELECT recipient_id, round(avg(rating),2) score, count(*) total
                        FROM reviews GROUP BY recipient_id) r ON r.recipient_id=u.id
-            WHERE u.id<>:me AND coalesce(r.score,0)>=:rating
+            WHERE NOT EXISTS (SELECT 1 FROM hidden_members WHERE viewer=:me AND member=u.id)
+            AND (:language='' OR EXISTS (SELECT 1 FROM user_languages WHERE user_id=u.id AND language=:language))
+            AND u.id<>:me AND coalesce(r.score,0)>=:rating
             AND strpos(lower(coalesce(u.location,'')),lower(:location))>0
             AND (strpos(lower(u.display_name),lower(:q))>0 OR EXISTS (
                 SELECT 1 FROM user_skills pick JOIN skills sk ON sk.id=pick.skill_id
@@ -25,7 +27,8 @@ public interface DiscoveryRepository extends Repository<User, Long> {
 
     @Query(nativeQuery=true, countQuery="SELECT count(*) " + FILTER, value="""
             SELECT u.id, u.display_name AS "displayName", u.profile_image_url AS "profileImageUrl",
-                   u.bio, u.location, r.score AS "averageRating", coalesce(r.total,0) AS "reviewCount",
+                   u.bio, u.location,
+                   (SELECT string_agg(language, ', ' ORDER BY language) FROM user_languages WHERE user_id=u.id) AS languages, r.score AS "averageRating", coalesce(r.total,0) AS "reviewCount",
                    (SELECT string_agg(s.name, ', ' ORDER BY s.name) FROM user_skills t JOIN skills s ON t.skill_id=s.id
                     WHERE t.user_id=u.id AND t.direction='TEACH') AS teaches,
                    (SELECT string_agg(s.name, ', ' ORDER BY s.name) FROM user_skills t JOIN skills s ON t.skill_id=s.id
@@ -33,6 +36,6 @@ public interface DiscoveryRepository extends Repository<User, Long> {
             """ + FILTER + """
             ORDER BY CASE WHEN :byRating THEN r.score END DESC NULLS LAST, lower(u.display_name), u.id
             """)
-    Page<MemberResult> search(long me, String q, String location, long teach, long learn,
+    Page<MemberResult> search(long me, String q, String location, String language, long teach, long learn,
                               double rating, boolean byRating, Pageable pageable);
 }

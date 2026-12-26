@@ -8,7 +8,7 @@ import java.time.Instant;
 @Table(name = "notifications", indexes = @Index(columnList = "recipient_id, id DESC"))
 public class Notification {
     public enum Type {
-        REQUESTED, ACCEPTED, REJECTED, CANCELLED, STARTED, COMPLETED, REVIEWED
+        REQUESTED, ACCEPTED, REJECTED, CANCELLED, STARTED, COMPLETED, REVIEWED, POST_LIKED, POST_COMMENTED
     }
 
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)

@@ -10,22 +10,14 @@ import org.springframework.data.jpa.repository.Query;
 import java.util.List;
 
 public interface UserSkillRepository extends JpaRepository<UserSkill, Long> {
-    @Query("""
-            select u from User u
-            where u.id <> :userId
-              and exists (
-                  select 1 from UserSkill mine, UserSkill theirs
-                  where mine.user.id = :userId and theirs.user = u
-                    and mine.skill = theirs.skill
-                    and mine.direction = LEARN and theirs.direction = TEACH
-              )
-              and exists (
-                  select 1 from UserSkill mine, UserSkill theirs
-                  where mine.user.id = :userId and theirs.user = u
-                    and mine.skill = theirs.skill
-                    and mine.direction = TEACH and theirs.direction = LEARN
-              )
-            order by u.displayName, u.id
+    @Query(nativeQuery=true, value="""
+            SELECT u.* FROM users u WHERE u.id<>:userId
+            AND NOT EXISTS (SELECT 1 FROM hidden_members WHERE viewer=:userId AND member=u.id)
+            AND EXISTS (SELECT 1 FROM user_skills mine JOIN user_skills theirs USING(skill_id)
+              WHERE mine.user_id=:userId AND theirs.user_id=u.id AND mine.direction='LEARN' AND theirs.direction='TEACH')
+            AND EXISTS (SELECT 1 FROM user_skills mine JOIN user_skills theirs USING(skill_id)
+              WHERE mine.user_id=:userId AND theirs.user_id=u.id AND mine.direction='TEACH' AND theirs.direction='LEARN')
+            ORDER BY u.display_name,u.id
             """)
     List<User> findMatches(long userId);
 

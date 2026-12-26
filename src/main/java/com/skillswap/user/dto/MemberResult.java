@@ -7,6 +7,7 @@ public interface MemberResult {
     String getDisplayName();
     String getProfileImageUrl();
     String getLocation();
+    String getLanguages();
     String getBio();
     BigDecimal getAverageRating();
     long getReviewCount();
