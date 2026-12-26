@@ -22,6 +22,7 @@ import '@fontsource-variable/manrope'
 import './style.css'
 import Auth, { Brand } from './Auth'
 import AccountAction from './pages/AccountAction'
+import { AccountLinks } from './accountLinks'
 import { loadDashboard, logout, request, restoreSession, explain } from './api'
 import Page from './pages/Page'
 import { MemberReviews } from './pages/Reviews'
@@ -184,7 +185,7 @@ function App() {
           <Menu />
         </button>
         <h3 className="mr-auto">{pages.find((p) => p[0] === page)?.[1] || 'Dashboard'}</h3>
-        <button className="plain" aria-label="Refresh" disabled={busy} onClick={refresh}>
+        <button className="plain" aria-label="Refresh" title="Refresh dashboard and notifications" disabled={busy} onClick={refresh}>
           <RefreshCw size={18} />
         </button>
         <button
@@ -252,6 +253,13 @@ function isAppPath(path) {
 export default function Session() {
   const { pathname, state: routeState } = useLocation()
   const [state, setState] = useState('loading')
+  const [links, setLinks] = useState(null)
+  useEffect(() => {
+    fetch('/api/auth/account-links', { cache: 'no-store' })
+      .then((response) => response.ok ? response.json() : false)
+      .then((enabled) => setLinks(enabled === true))
+      .catch(() => setLinks(false))
+  }, [])
   useEffect(() => {
     // A page immediately replaced by reload must not begin rotating the cookie.
     let active = true
@@ -271,15 +279,17 @@ export default function Session() {
     }
   }, [])
   if (['/forgot-password', '/reset-password', '/verify-email'].includes(pathname)) {
+    if (links === null) return <LoaderCircle className="animate-spin" />
+    if (!links) return <Navigate to="/login" replace />
     return <AccountAction key={pathname} action={pathname.slice(1)} />
   }
   if (state === 'signed-in') {
-    if (isAppPath(pathname)) return <App />
+    if (isAppPath(pathname)) return <AccountLinks.Provider value={links}><App /></AccountLinks.Provider>
     const next = pathname === '/login' && isAppPath(routeState?.from) ? routeState.from : '/'
     return <Navigate to={next} replace />
   }
   if (state === 'guest') {
-    if (pathname === '/login') return <Auth />
+    if (pathname === '/login') return <Auth accountLinks={links} />
     return <Navigate to="/login" replace state={{ from: isAppPath(pathname) ? pathname : '/' }} />
   }
   return (

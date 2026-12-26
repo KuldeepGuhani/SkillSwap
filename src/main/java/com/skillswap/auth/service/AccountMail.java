@@ -15,6 +15,7 @@ import java.nio.file.*;
 import java.time.Duration;
 import java.util.Map;
 
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name="skillswap.account-links", havingValue="true")
 @Component
 @EnableAsync
 public class AccountMail {

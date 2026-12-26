@@ -1,6 +1,8 @@
 package com.skillswap.post.service;
 
 import com.skillswap.post.dto.*;
+import com.skillswap.common.ImageUpload;
+import org.springframework.web.multipart.MultipartFile;
 import com.skillswap.post.entity.Post;
 import com.skillswap.post.repository.PostRepository;
 import com.skillswap.skill.entity.Skill;
@@ -48,6 +50,14 @@ public class PostService {
         community.clearNotices(id);
         posts.delete(post);
         posts.flush();
+    }
+
+    @Transactional
+    public PostResponse publish(long member, Long id, PostRequest input, MultipartFile image, boolean remove) {
+        var post = id == null ? create(member,input) : update(member,id,input);
+        if (image != null) community.saveImage(post.id(),ImageUpload.resize(image,false));
+        else if (remove) community.saveImage(post.id(),null);
+        return post;
     }
 
     private Post find(long id) {

@@ -34,8 +34,11 @@ function browser(action, input) {
   })
 }
 
-export async function login({ displayName, email, password }) {
-  if (displayName) await api.post('/auth/register', { displayName, email, password })
+export async function createAccount({ displayName, email, password }) {
+  await api.post('/auth/register', { displayName, email, password })
+}
+
+export async function login({ email, password }) {
   await exclusive(async () => {
     await browser('login', { email, password })
     windows.postMessage('login')

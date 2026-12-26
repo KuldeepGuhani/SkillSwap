@@ -7,6 +7,11 @@ This is a portfolio demo with service quotas and cold starts.
 
 ## 1. Test locally
 
+Email verification and password recovery are currently disabled. The email
+testing steps below apply only after enabling `skillswap.account-links=true`
+in application.properties and rebuilding. For hosted deployments, configure
+the mail sender before enabling the feature.
+
 For the Docker quick start, follow the [README](../README.md) and use
 http://localhost:8090/login. The instructions below use the separate Vite
 and Spring Boot development servers.

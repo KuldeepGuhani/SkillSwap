@@ -44,3 +44,22 @@ whole editable post, so omitting the tag on PUT clears it.
 Both lists return `posts`, `page` and `hasNext`. Increment page when hasNext
 is true. Page numbering starts at zero and size must be between 1 and 50.
 A missing login returns 401. Unknown skills and invalid input return 400.
+
+## Photos and likes
+
+In Learning feed, choose New post and optionally attach one JPEG or PNG up
+to 2 MB and 16 megapixels. A caption is required. Edit the post to replace
+or remove its image. Deleting the post also removes its stored image.
+
+Use the heart to toggle your own like. Select **See who liked this** to open
+the list of members. Blocked members are excluded.
+
+For uploads, send multipart/form-data to the same POST or PUT endpoint.
+Use a part named `post` with Content-Type application/json and the normal
+post fields, plus a file part named `image`. For removal, send the JSON
+part with a form field `remove=true` on PUT and omit the file. Regular JSON
+edits preserve existing photos.
+
+- GET /api/posts/{id}/image returns the authenticated PNG.
+- GET /api/posts/{id}/likes returns up to 25 visible members. Use
+  `?before=<last member ID>` to fetch the next page.

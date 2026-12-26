@@ -18,18 +18,23 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
     private final AuthService auth;
 
-    private final AccountService accounts;
+    private final java.util.Optional<AccountService> accounts;
 
-    AuthController(AuthService auth, AccountService accounts) {
+    AuthController(AuthService auth, java.util.Optional<AccountService> accounts) {
         this.auth = auth;
         this.accounts = accounts;
+    }
+
+    @GetMapping("/account-links")
+    public boolean accountLinksEnabled() {
+        return accounts.isPresent();
     }
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
     UserResponse register(@Valid @RequestBody RegisterRequest input) {
         var user = auth.register(input.displayName(), input.email(), input.password());
-        accounts.requestVerification(user.getId());
+        accounts.ifPresent(service -> service.requestVerification(user.getId()));
         return new UserResponse(user);
     }
 

@@ -20,6 +20,9 @@ async function member(name,teach,learn){
   await page.locator('[name=email]').fill(name+suffix+'@example.com')
   await page.locator('[name=password]').fill(password)
   await page.getByText('Create account',{exact:true}).click()
+  await page.getByText('Welcome back').waitFor()
+  await page.locator('[name=password]').fill(password)
+  await page.getByRole('button',{name:'Sign in',exact:true}).click()
   await page.getByText('Choose my skills').click()
   for(const [index,skill] of [teach,learn].entries()){
     const button=page.locator('section.card').nth(index).getByRole('button',{name:skill,exact:true})

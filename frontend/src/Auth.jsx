@@ -12,7 +12,7 @@ import {
   Camera,
   Languages,
 } from 'lucide-react'
-import { login, explain } from './api'
+import { createAccount, login, explain } from './api'
 
 export function Brand() {
   return (
@@ -81,17 +81,29 @@ function Illustration() {
   )
 }
 
-export default function Auth() {
+export default function Auth({ accountLinks }) {
   const [register, setRegister] = useState(false)
+  const [createdEmail, setCreatedEmail] = useState('')
   const [show, setShow] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   async function submit(e) {
     e.preventDefault()
+    if (busy) return
+    setError('')
     const input = Object.fromEntries(new FormData(e.currentTarget))
     if (register && !input.displayName.trim()) return setError('Enter your name.')
     setBusy(true)
     try {
+      if (register) {
+        await createAccount(input)
+        setCreatedEmail(input.email)
+        setShow(false)
+        setRegister(false)
+        setBusy(false)
+        return
+      }
+      setCreatedEmail('')
       await login(input)
     } catch (err) {
       setError(explain(err, true))
@@ -113,15 +125,15 @@ export default function Auth() {
         </div>
       </section>
       <section className="entry">
-        <form onSubmit={submit}>
+        <form key={register ? 'register' : 'login'} onSubmit={submit}>
           <div className="mobilebrand">
             <Brand />
           </div>
           <h2>{register ? 'Create your account' : 'Welcome back'}</h2>
-          <p>
+          <p aria-live="polite">
             {register
               ? 'Join SkillSwap to teach and learn with others.'
-              : 'Sign in to continue your skill swaps.'}
+              : createdEmail ? 'Account created. Enter your password to sign in.' : 'Sign in to continue your skill swaps.'}
           </p>
           {register && (
             <label>
@@ -145,6 +157,7 @@ export default function Auth() {
               <input
                 type="email"
                 name="email"
+                defaultValue={createdEmail}
                 autoComplete="email"
                 placeholder="you@example.com"
                 required
@@ -158,6 +171,7 @@ export default function Auth() {
               <input
                 type={show ? 'text' : 'password'}
                 name="password"
+                autoFocus={Boolean(createdEmail)}
                 required
                 minLength={register ? 12 : 1}
                 autoComplete={register ? 'new-password' : 'current-password'}
@@ -173,7 +187,7 @@ export default function Auth() {
               </button>
             </div>
           </label>
-          {!register && (
+          {!register && accountLinks && (
             <a className="forgot-link" href="/forgot-password">
               Forgot password?
             </a>
@@ -188,8 +202,11 @@ export default function Auth() {
             <button
               type="button"
               className="plain"
+              disabled={busy}
               onClick={() => {
                 setRegister(!register)
+                setCreatedEmail('')
+                setShow(false)
                 setError('')
               }}
             >

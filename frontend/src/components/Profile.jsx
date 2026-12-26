@@ -1,9 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react'
 import Avatar from './Avatar'
+import { AccountLinks } from '../accountLinks'
 import ConfirmAction from './ConfirmAction'
 import { Camera } from 'lucide-react'
 
 export default function Profile({ me, act, community }) {
+  const accountLinks = React.useContext(AccountLinks)
   const [languages, selectLanguages] = useState(community.selected)
   const [file, choose] = useState(null)
   const [preview, setPreview] = useState(null)
@@ -50,7 +52,7 @@ export default function Profile({ me, act, community }) {
           <Avatar person={preview ? { ...me, profileImageUrl: preview } : me} />
           <strong>{me.email}</strong>
         </div>
-        <div className="verification">
+        {accountLinks && <div className="verification">
           {me.emailVerified ? (
             <small>✓ Email verified</small>
           ) : (
@@ -72,7 +74,7 @@ export default function Profile({ me, act, community }) {
               </button>
             </>
           )}
-        </div>
+        </div>}
         <input
           hidden
           type="file"

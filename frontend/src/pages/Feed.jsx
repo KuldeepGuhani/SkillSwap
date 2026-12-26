@@ -33,9 +33,119 @@ function Modal({ title, close, children }) {
   )
 }
 
+function PostImage({ post, file }) {
+  const [src, setSrc] = useState('')
+  const [failed, fail] = useState(false)
+  useEffect(() => {
+    let active = true,
+      url
+    setSrc('')
+    fail(false)
+    async function load() {
+      try {
+        const blob =
+          file ||
+          (await request(
+            '/posts/' + post.id + '/image?v=' + post.imageVersion,
+            'get',
+            undefined,
+            true,
+            'blob',
+          ))
+        if (active) {
+          url = URL.createObjectURL(blob)
+          setSrc(url)
+        }
+      } catch {
+        if (active) fail(true)
+      }
+    }
+    load()
+    return () => {
+      active = false
+      if (url) URL.revokeObjectURL(url)
+    }
+  }, [file, post.id, post.imageVersion])
+  if (failed) return <small>Image unavailable</small>
+  return src ? (
+    <img
+      className="post-image"
+      src={src}
+      alt={file ? 'Image preview' : 'Attachment from ' + post.displayName}
+    />
+  ) : (
+    <LoaderCircle className="animate-spin" />
+  )
+}
+
+function LikedBy({ path, close }) {
+  const [members, set] = useState([]),
+    [more, next] = useState(true),
+    [error, fail] = useState(''),
+    [busy, lock] = useState(true)
+  const [before, cursor] = useState('')
+  useEffect(() => {
+    let active = true
+    lock(true)
+    request(path + '/likes' + (before ? '?before=' + before : ''))
+      .then((rows) => {
+        if (active) {
+          set((prev) => (before ? [...prev, ...rows] : rows))
+          next(rows.length === 25)
+        }
+      })
+      .catch((e) => {
+        if (active) fail(explain(e))
+      })
+      .finally(() => {
+        if (active) lock(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [path, before])
+  return (
+    <Modal title="Liked by" close={close}>
+      {members.map((m) => (
+        <Link className="row py-3" to={'/reviews/' + m.id} key={m.id}>
+          <Avatar person={m} />
+          {m.displayName}
+        </Link>
+      ))}
+      {error ? (
+        <div role="alert">{error}</div>
+      ) : busy ? (
+        <LoaderCircle className="animate-spin" />
+      ) : !members.length ? (
+        <p>No likes yet.</p>
+      ) : (
+        more && (
+          <button className="plain" onClick={() => cursor(members.at(-1).id)}>
+            Show more
+          </button>
+        )
+      )}
+    </Modal>
+  )
+}
+
 function Editor({ post, data, close, saved }) {
   const [busy, set] = useState(false),
     [error, fail] = useState('')
+  const [file, choose] = useState(null)
+  const [remove, clear] = useState(false)
+  const picker = useRef(null)
+  function select(e) {
+    const image = e.target.files[0]
+    if (!image) return
+    if (!['image/jpeg', 'image/png'].includes(image.type) || image.size > 2097152) {
+      e.target.value = ''
+      return fail('Choose a JPEG or PNG up to 2 MB.')
+    }
+    fail('')
+    choose(image)
+    clear(false)
+  }
   async function submit(e) {
     e.preventDefault()
     const input = Object.fromEntries(new FormData(e.currentTarget))
@@ -43,7 +153,14 @@ function Editor({ post, data, close, saved }) {
     if (!input.content.trim()) return fail('Write something first.')
     set(true)
     try {
-      await request(post.id ? '/posts/' + post.id : '/posts', post.id ? 'put' : 'post', input)
+      let body = input
+      if (file || remove) {
+        body = new FormData()
+        body.append('post', new Blob([JSON.stringify(input)], { type: 'application/json' }))
+        if (file) body.append('image', file)
+        if (remove) body.append('remove', 'true')
+      }
+      await request(post.id ? '/posts/' + post.id : '/posts', post.id ? 'put' : 'post', body)
       saved()
     } catch (e) {
       fail(explain(e))
@@ -65,6 +182,28 @@ function Editor({ post, data, close, saved }) {
             placeholder="Ask a question or share what you learned…"
           />
         </label>
+        <label>
+          Image (optional)
+          <input type="file" ref={picker} accept="image/jpeg,image/png" onChange={select} />
+          <small>JPEG or PNG, up to 2 MB</small>
+        </label>
+        {(file || post.imageVersion) && !remove && (
+          <div>
+            <PostImage file={file} post={post} />
+            <button
+              type="button"
+              className="plain"
+              onClick={() => {
+                choose(null)
+                clear(Boolean(post.imageVersion))
+                picker.current.value = ''
+                fail('')
+              }}
+            >
+              Remove image
+            </button>
+          </div>
+        )}
         <label>
           Post type
           <select name="type" defaultValue={post.type}>
@@ -105,6 +244,7 @@ function Editor({ post, data, close, saved }) {
 
 function PostCard({ post, me, edit, reload, block }) {
   const path = '/posts/' + post.id
+  const [likes, openLikes] = useState(false)
   const [comments, show] = useState(null),
     [draft, type] = useState(''),
     [busy, set] = useState(false),
@@ -149,7 +289,18 @@ function PostCard({ post, me, edit, reload, block }) {
         <span className="tag TEACH">{kinds[post.type]}</span>
       </div>
       <p className="post-text">{post.content}</p>
+      {post.imageVersion && <PostImage post={post} />}
       {post.skillName && <strong className="plain">#{post.skillName}</strong>}
+      {post.likeCount > 0 && (
+        <button
+          className="plain block mt-3 text-sm"
+          aria-haspopup="dialog"
+          onClick={() => openLikes(true)}
+        >
+          {post.likeCount} {post.likeCount === 1 ? 'like' : 'likes'} ? See who liked this
+        </button>
+      )}
+      {likes && <LikedBy path={path} close={() => openLikes(false)} />}
       <fieldset disabled={busy}>
         <div className="post-actions">
           <button
@@ -157,7 +308,7 @@ function PostCard({ post, me, edit, reload, block }) {
             onClick={() => run(() => change(path + '/like', post.liked ? 'delete' : 'put'))}
           >
             <Heart size={17} fill={post.liked ? 'currentColor' : 'none'} />
-            {post.likeCount} {post.liked ? 'Liked' : 'Like'}
+            {post.liked ? 'Liked' : 'Like'}
           </button>
           <button
             aria-expanded={!!comments}

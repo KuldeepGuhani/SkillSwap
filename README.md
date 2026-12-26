@@ -40,6 +40,10 @@ comments, languages, reporting and blocking.
 5. Stop with Ctrl+C and start again with `docker compose up`. Sign back in
    to confirm your data survived. The database uses a named volume.
 
+Email verification and password recovery are disabled by default. To restore
+both, set `skillswap.account-links=true` in `src/main/resources/application.properties`
+and rebuild the app. The following mail instructions apply only when enabled.
+
 Local mail stays in the app container. After requesting a verification or
 reset link, run this in a second terminal in the project folder.
 
