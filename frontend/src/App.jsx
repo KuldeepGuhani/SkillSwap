@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { LoaderCircle, Compass, Moon, Sun } from 'lucide-react'
+import { Newspaper, LoaderCircle, Compass, Moon, Sun } from 'lucide-react'
 import { MessagesSquare } from 'lucide-react'
 import Chat from './Chat'
 import { useInbox } from './hooks/useInbox'
@@ -29,6 +29,7 @@ import Avatar from './components/Avatar'
 import AccountCard, { panels } from './components/AccountCard'
 const pages = [
   ['', 'Dashboard', LayoutDashboard],
+  ['feed', 'Learning feed', Newspaper],
   ['discover', 'Discover', Compass],
   ['skills', 'My skills', BookOpen],
   ['matches', 'Matches', Users],
@@ -252,9 +253,22 @@ export default function Session() {
   const { pathname, state: routeState } = useLocation()
   const [state, setState] = useState('loading')
   useEffect(() => {
-    restoreSession()
-      .then((ok) => setState(ok ? 'signed-in' : 'guest'))
-      .catch(() => setState('offline'))
+    // A page immediately replaced by reload must not begin rotating the cookie.
+    let active = true
+    const timer = setTimeout(() => {
+      restoreSession()
+        .then((ok) => active && setState(ok ? 'signed-in' : 'guest'))
+        .catch(() => active && setState('offline'))
+    }, 200)
+    function cancel() {
+      active = false
+      clearTimeout(timer)
+    }
+    window.addEventListener('pagehide', cancel)
+    return () => {
+      cancel()
+      window.removeEventListener('pagehide', cancel)
+    }
   }, [])
   if (['/forgot-password', '/reset-password', '/verify-email'].includes(pathname)) {
     return <AccountAction key={pathname} action={pathname.slice(1)} />

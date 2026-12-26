@@ -10,6 +10,15 @@ export default function Matches({ data, page, act }) {
     <div className="cards">
       {(page ? matches : matches.slice(0, 3)).map(({ id }) => {
         const member = people[id]
+        const shared = (direction) =>
+          member.skills
+            .filter(
+              (s) =>
+                s.direction === direction &&
+                data.skills.some((m) => m.skillId === s.skillId && m.direction !== direction),
+            )
+            .map((s) => s.name)
+            .join(', ')
         const waiting = [...sent, ...received].find(
           (r) => partner(r).id === id && r.status === 'PENDING',
         )
@@ -24,6 +33,9 @@ export default function Matches({ data, page, act }) {
             </div>
             <p>{member.location}</p>
             <p>{member.bio}</p>
+            <small className="mt-3">
+              You can learn {shared('TEACH')} and teach {shared('LEARN')} in return.
+            </small>
             {['TEACH', 'LEARN'].map((dir) => (
               <div key={dir} className="mt-4">
                 <small>{dir === 'TEACH' ? 'Can teach' : 'Wants to learn'}</small>

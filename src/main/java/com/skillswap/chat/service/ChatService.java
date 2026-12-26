@@ -49,6 +49,7 @@ public class ChatService {
     @Transactional
     public ChatMessage send(long me, long partner, String body) {
         requirePartner(me, partner);
+        if (messages.blocked(me, partner)) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Messaging unavailable");
         var message = messages.save(new ChatMessage(users.findUser(me), users.findUser(partner), body.strip()));
         events.publishEvent(new InboxChanged(partner));
         events.publishEvent(new InboxChanged(me));

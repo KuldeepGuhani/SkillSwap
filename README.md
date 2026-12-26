@@ -29,6 +29,9 @@ An existing Compose project with the same name may reuse its database.
 
 ## Check the app
 
+See [community checks](docs/community-checks.md) for the learning feed,
+comments, languages, reporting and blocking.
+
 1. Register a test account with a password of at least 12 characters. Sign in.
 2. Add a skill, refresh the page and check that the skill is still there.
 3. Visit Sessions and refresh. The page should reopen without a server error.

@@ -1,3 +1,4 @@
+import Feed from './Feed'
 import Discover from './Discover'
 import Skills from './Skills'
 import Matches from './Matches'
@@ -28,6 +29,8 @@ export default function Page({ data, page, act }) {
     <SwapRows list={list} group={group} me={me} people={people} reviewed={reviewed} act={act} />
   )
   switch (page) {
+    case 'feed':
+      return <Feed data={data} act={act} />
     case 'discover':
       return <Discover data={data} act={act} />
     case 'skills':

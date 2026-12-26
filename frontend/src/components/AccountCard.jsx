@@ -6,6 +6,8 @@ import { Bell, X } from 'lucide-react'
 import { date, Empty } from './Display'
 import Profile from './Profile'
 const events = {
+  POST_LIKED: 'liked your post',
+  POST_COMMENTED: 'commented on your post',
   REQUESTED: 'sent you a swap request',
   ACCEPTED: 'accepted your request',
   REJECTED: 'declined your request',
@@ -23,7 +25,7 @@ function Notifications({ notices, act }) {
           <b>{n.actorName}</b> {events[n.type]}
           <br />
           <small>
-            Swap #{n.requestId} · {date(n.createdAt)}
+            {n.type.startsWith('POST_') ? 'Post' : 'Swap'} #{n.requestId} · {date(n.createdAt)}
           </small>
         </div>
         {!n.readAt && (
@@ -36,11 +38,13 @@ function Notifications({ notices, act }) {
         )}
         <Link
           to={
-            n.type === 'REVIEWED'
-              ? '/reviews'
-              : ['STARTED', 'COMPLETED', 'ACCEPTED'].includes(n.type)
-                ? '/sessions'
-                : '/requests'
+            n.type.startsWith('POST_')
+              ? '/feed?post=' + n.requestId
+              : n.type === 'REVIEWED'
+                ? '/reviews'
+                : ['STARTED', 'COMPLETED', 'ACCEPTED'].includes(n.type)
+                  ? '/sessions'
+                  : '/requests'
           }
         >
           Open →
@@ -96,7 +100,7 @@ export default function AccountCard({ panel, data, act, busy, close, error, coun
         {error && <div role="alert">{error}</div>}
         <fieldset disabled={busy}>
           {panel === 'profile' ? (
-            <Profile me={data.me} act={act} />
+            <Profile community={data.community} me={data.me} act={act} />
           ) : (
             <Notifications notices={data.notices} act={act} />
           )}

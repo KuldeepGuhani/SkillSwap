@@ -2,9 +2,19 @@ import React, { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { Search, MapPin, Star, ArrowRight } from 'lucide-react'
 import { request, explain } from '../api'
+import ConfirmAction from '../components/ConfirmAction'
 import Avatar from '../components/Avatar'
 
-const defaults = { q: '', location: '', teach: 0, learn: 0, rating: 0, sort: 'NAME', page: 0 }
+const defaults = {
+  language: '',
+  q: '',
+  location: '',
+  teach: 0,
+  learn: 0,
+  rating: 0,
+  sort: 'NAME',
+  page: 0,
+}
 
 export default function Discover({ data, act }) {
   const [query, set] = useState(defaults)
@@ -76,6 +86,15 @@ export default function Discover({ data, act }) {
           </label>
         ))}
         <label>
+          Language
+          <select {...input('language')}>
+            <option value="">Any language</option>
+            {data.community.languages.map((l) => (
+              <option key={l}>{l}</option>
+            ))}
+          </select>
+        </label>
+        <label>
           Minimum rating
           <select {...input('rating')}>
             <option value="0">All ratings</option>
@@ -143,6 +162,7 @@ export default function Discover({ data, act }) {
                     {m.location}
                   </p>
                 )}
+                {m.languages && <small>{m.languages}</small>}
                 {m.bio && <p>{m.bio}</p>}
                 <small className="mt-4">Can teach</small>
                 <span>{m.teaches || 'No skills selected'}</span>
@@ -164,6 +184,15 @@ export default function Discover({ data, act }) {
                   <Link className="row mt-3" to={'/reviews/' + m.id}>
                     View profile <ArrowRight size={15} />
                   </Link>
+                  <ConfirmAction
+                    action="block"
+                    className="plain mt-3 text-sm"
+                    onConfirm={() =>
+                      act('/users/' + m.id + '/block', 'put', null, 'Member blocked')
+                    }
+                  >
+                    Block member
+                  </ConfirmAction>
                 </div>
               </article>
             )

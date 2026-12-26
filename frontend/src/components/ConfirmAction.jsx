@@ -3,6 +3,28 @@ import { CheckCheck, CircleX, Trash2, Undo2, X } from 'lucide-react'
 import './confirm.css'
 
 const prompts = {
+  deletePost: {
+    icon: Trash2,
+    title: 'Delete this post?',
+    detail: 'Its comments and likes will also be removed.',
+    confirm: 'Delete post',
+    cancel: 'Keep post',
+  },
+  deleteComment: {
+    icon: Trash2,
+    title: 'Remove this comment?',
+    detail: 'Your comment will disappear for everyone.',
+    confirm: 'Remove comment',
+    cancel: 'Keep comment',
+  },
+  block: {
+    icon: CircleX,
+    title: 'Block this member?',
+    detail:
+      'Hide each other in the feed, matches and discovery. New messages and swap requests will stop. Existing sessions and chat history remain.',
+    confirm: 'Block member',
+    cancel: 'Go back',
+  },
   complete: {
     icon: CheckCheck,
     title: 'Complete this session?',

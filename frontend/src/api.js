@@ -27,7 +27,11 @@ function exclusive(fn) {
 }
 
 function browser(action, input) {
-  return api.post('/auth/browser/' + action, input, { headers: { 'X-SkillSwap': 'browser' } })
+  return api.post('/auth/browser/' + action, input, {
+    adapter: 'fetch',
+    fetchOptions: { keepalive: true },
+    headers: { 'X-SkillSwap': 'browser' },
+  })
 }
 
 export async function login({ displayName, email, password }) {
@@ -115,9 +119,10 @@ export function explain(error, auth = false) {
 }
 
 export async function loadDashboard() {
-  const [me, catalog, skills, matches, sent, received, active, history, notices] =
+  const [community, me, catalog, skills, matches, sent, received, active, history, notices] =
     await Promise.all(
       [
+        '/users/me/community',
         '/users/me',
         '/skills',
         '/users/me/skills',
@@ -149,6 +154,7 @@ export async function loadDashboard() {
   const reviews = await request('/users/' + me.id + '/reviews')
   const reviewed = await request('/users/me/reviewed-sessions')
   return {
+    community,
     me,
     catalog,
     skills,
