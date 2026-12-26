@@ -1,7 +1,7 @@
 # Put the SkillSwap demo online for ₹0
 
-This setup uses one Render Free Docker service, Neon Free PostgreSQL and a
-personal Gmail account with Google Apps Script. React, REST and WebSocket use
+This setup uses one Render Free Docker service and Neon Free PostgreSQL.
+Google Apps Script is optional for email. React, REST and WebSocket use
 the same HTTPS origin. No custom domain or separate frontend service is needed.
 This is a portfolio demo with service quotas and cold starts.
 
@@ -67,7 +67,11 @@ before running docker compose up. Keep the original password for existing volume
 Flyway creates the tables and the catalog initializes on first start. This is
 a new database. Local test accounts, chats and photos remain on your computer.
 
-## 4. Configure the email sender
+## 4. Optional email sender
+
+Skip this section while account links are disabled. To enable them later,
+add MAIL_SCRIPT_URL and MAIL_SECRET to the Render environment manually
+using the deployed script URL and matching secret below.
 
 1. Use a dedicated Google account if possible. Go to [Apps Script](https://script.google.com/),
    create a project, and paste the contents of [SkillSwapMail.gs](../deploy/SkillSwapMail.gs).
@@ -94,22 +98,20 @@ paid storage, a second server, or a Render database.
 | DATABASE_URL | Neon JDBC URL from step 3 |
 | DATABASE_USER | Neon role |
 | DATABASE_PASSWORD | Neon password |
-| MAIL_SCRIPT_URL | Apps Script HTTPS web app URL ending in /exec |
-| MAIL_SECRET | Same random value as in step 4 |
 
 Render supplies PORT and RENDER_EXTERNAL_URL. The Dockerfile selects the render
 profile. HTTPS terminates at Render. The render profile uses temporary signing
 keys, so after a restart clients renew access via their refresh cookie. It is
 separate from the self-hosted prod profile. Swagger is disabled online.
 
-After deployment, copy the exact public address, for example
+Only if enabling email, copy the exact public address after deployment, for example
 `https://skillswap-example.onrender.com`, without a trailing slash. Set APP_URL
 in **Apps Script's Script properties** to that value. Only then test registration.
 Never use localhost as the online APP_URL.
 
 ## 6. Check the demo
 
-- Register with a real email you control. Confirm the email, check the profile
+- Register and sign in. Only if email is enabled, confirm the email, check the profile
   badge, sign out, and test Forgot password. Check spam if needed.
 - Refresh /sessions directly, then use two browser profiles to test a swap and chat.
 - If email fails, check script authorization, deployment access, APP_URL, matching
