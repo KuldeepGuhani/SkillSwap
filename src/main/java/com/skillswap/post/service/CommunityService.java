@@ -32,6 +32,10 @@ public class CommunityService {
     public record Feed(List<Map<String,Object>> posts, int page, boolean hasNext) {}
 
     // Fetch author, tag and viewer-specific activity together, without per-post API calls.
+    private static final String VISIBLE = """
+            WHERE NOT EXISTS (SELECT 1 FROM hidden_members WHERE viewer=:me AND member=p.author_id)
+              AND NOT EXISTS (SELECT 1 FROM post_reports WHERE reporter=:me AND post_id=p.id)
+            """;
     private static final String SELECT = """
             SELECT p.id, p.content, p.type, p.language, p.created_at AS "createdAt", p.updated_at AS "updatedAt",
                 u.id AS "authorId", u.display_name AS "displayName", u.profile_image_url AS "profileImageUrl",
@@ -43,9 +47,7 @@ public class CommunityService {
                 (SELECT count(*) FROM post_comments c WHERE c.post_id=p.id AND NOT EXISTS
                     (SELECT 1 FROM hidden_members WHERE viewer=:me AND member=c.author_id)) AS "commentCount"
             FROM posts p JOIN users u ON p.author_id=u.id LEFT JOIN skills s ON p.skill_id=s.id
-            WHERE NOT EXISTS (SELECT 1 FROM hidden_members WHERE viewer=:me AND member=p.author_id)
-              AND NOT EXISTS (SELECT 1 FROM post_reports WHERE reporter=:me AND post_id=p.id)
-            """;
+            """ + VISIBLE;
 
     public Feed feed(long me, Long author, String language, int page, int size) {
         var rows = db.sql(SELECT + """
@@ -75,8 +77,8 @@ public class CommunityService {
     }
 
     public byte[] image(long me, long id) {
-        author(me,id);
-        return db.sql("SELECT image FROM post_images WHERE post_id=?").param(id)
+        return db.sql("SELECT i.image FROM post_images i JOIN posts p ON p.id=i.post_id " + VISIBLE + " AND p.id=:id")
+                .param("me",me).param("id",id)
                 .query((rs,n) -> rs.getBytes(1)).optional()
                 .orElseThrow(() -> new ResponseStatusException(NOT_FOUND));
     }
@@ -93,7 +95,9 @@ public class CommunityService {
     }
 
     private long author(long me, long id) {
-        return ((Number)get(me,id).get("authorId")).longValue();
+        return db.sql("SELECT p.author_id FROM posts p " + VISIBLE + " AND p.id=:id")
+                .param("me",me).param("id",id).query(Long.class).optional()
+                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND));
     }
 
     public void like(long me, long id, boolean add) {

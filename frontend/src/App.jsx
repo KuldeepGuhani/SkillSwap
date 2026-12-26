@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Newspaper, LoaderCircle, Compass, Moon, Sun } from 'lucide-react'
 import { MessagesSquare } from 'lucide-react'
 import Chat from './Chat'
@@ -23,7 +23,7 @@ import './style.css'
 import Auth, { Brand } from './Auth'
 import AccountAction from './pages/AccountAction'
 import { AccountLinks } from './accountLinks'
-import { loadDashboard, logout, request, restoreSession, explain } from './api'
+import { loadDashboard, memberCards, logout, request, restoreSession, explain } from './api'
 import Page from './pages/Page'
 import { MemberReviews } from './pages/Reviews'
 import Avatar from './components/Avatar'
@@ -78,24 +78,61 @@ function App() {
       disabled: !data,
     }
   }
+  const revision = useRef(0)
   async function refresh() {
+    const current = ++revision.current
     try {
-      set(await loadDashboard())
+      const dashboard = await loadDashboard()
+      if (revision.current !== current) return
+      set(dashboard)
       fail('')
     } catch (e) {
-      fail(explain(e))
+      if (revision.current === current) fail(explain(e))
     }
   }
   async function act(url, method, body, text) {
     if (busy) return
+    revision.current++
     lock(true)
     try {
-      await request(url, method, body)
-      await refresh()
+      const result = await request(url, method, body)
+      const read = url.match(/^\/notifications\/(\d+)\/read$/)
+      fail('')
+      if (read) {
+        const readAt = new Date().toISOString()
+        set((d) => ({
+          ...d,
+          notices: d.notices.map((n) => (n.id === Number(read[1]) ? { ...n, readAt } : n)),
+        }))
+      } else if (url === '/users/me/languages') {
+        set((d) => ({ ...d, community: { ...d.community, selected: body.languages } }))
+      } else if (url === '/users/me' && result?.id === data.me.id) {
+        set((d) => ({
+          ...d,
+          me: result,
+          people: {
+            ...d.people,
+            [result.id]: { ...d.people[result.id], ...result },
+          },
+        }))
+      } else if (url.includes('/users/me/skills/')) {
+        const [skills, matches] = await Promise.all([
+          request('/users/me/skills'),
+          request('/users/me/matches'),
+        ])
+        const additions = await memberCards(matches.map((m) => m.id))
+        set((d) => ({
+          ...d,
+          skills,
+          matches,
+          people: { ...d.people, ...additions },
+        }))
+      } else if (url !== '/auth/resend-verification') {
+        await refresh()
+      }
       tell(text)
       return true
     } catch (e) {
-      await refresh()
       fail(explain(e))
     } finally {
       lock(false)
@@ -116,13 +153,26 @@ function App() {
   useEffect(() => {
     if (!data || busy) return
     let alive = true
+    let checking = false
     const poll = async () => {
-      if (document.hidden) return
+      if (document.hidden || checking) return
+      checking = true
+      const current = revision.current
       try {
         const notices = await request('/notifications')
-        if (alive && JSON.stringify(notices) !== JSON.stringify(data.notices)) await refresh()
+        if (
+          !alive ||
+          current !== revision.current ||
+          JSON.stringify(notices) === JSON.stringify(data.notices)
+        )
+          return
+        const previous = new Set(data.notices.map((n) => n.id))
+        if (notices.some((n) => !previous.has(n.id) && !n.type.startsWith('POST_'))) await refresh()
+        else set((d) => ({ ...d, notices }))
       } catch (e) {
-        if (alive) fail(explain(e))
+        if (alive && current === revision.current) fail(explain(e))
+      } finally {
+        checking = false
       }
     }
     const timer = setInterval(poll, 15000)
@@ -185,7 +235,13 @@ function App() {
           <Menu />
         </button>
         <h3 className="mr-auto">{pages.find((p) => p[0] === page)?.[1] || 'Dashboard'}</h3>
-        <button className="plain" aria-label="Refresh" title="Refresh dashboard and notifications" disabled={busy} onClick={refresh}>
+        <button
+          className="plain"
+          aria-label="Refresh"
+          title="Refresh dashboard and notifications"
+          disabled={busy}
+          onClick={refresh}
+        >
           <RefreshCw size={18} />
         </button>
         <button
@@ -256,7 +312,7 @@ export default function Session() {
   const [links, setLinks] = useState(null)
   useEffect(() => {
     fetch('/api/auth/account-links', { cache: 'no-store' })
-      .then((response) => response.ok ? response.json() : false)
+      .then((response) => (response.ok ? response.json() : false))
       .then((enabled) => setLinks(enabled === true))
       .catch(() => setLinks(false))
   }, [])
@@ -284,12 +340,18 @@ export default function Session() {
     return <AccountAction key={pathname} action={pathname.slice(1)} />
   }
   if (state === 'signed-in') {
-    if (isAppPath(pathname)) return <AccountLinks.Provider value={links}><App /></AccountLinks.Provider>
+    if (isAppPath(pathname))
+      return (
+        <AccountLinks.Provider value={links}>
+          <App />
+        </AccountLinks.Provider>
+      )
     const next = pathname === '/login' && isAppPath(routeState?.from) ? routeState.from : '/'
     return <Navigate to={next} replace />
   }
   if (state === 'guest') {
-    if (pathname === '/login') return <Auth accountLinks={links} />
+    if (pathname === '/login')
+      return <Auth accountLinks={links} onSignedIn={() => setState('signed-in')} />
     return <Navigate to="/login" replace state={{ from: isAppPath(pathname) ? pathname : '/' }} />
   }
   return (

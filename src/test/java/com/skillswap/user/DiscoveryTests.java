@@ -44,6 +44,22 @@ class DiscoveryTests {
     }
 
     @Test
+    void memberCardsBatchOnlyPublicData() throws Exception {
+        var skill = catalog.findAllByOrderByNameAsc().getFirst();
+        selections.selectSkill(id,skill.getId(),Direction.TEACH.name());
+        String path = "/api/users/cards";
+        String body = "{\"ids\":["+id+"]}";
+        mvc.perform(post(path).contentType("application/json").content(body)).andExpect(status().isUnauthorized());
+        mvc.perform(post(path).header("Authorization",token).contentType("application/json").content(body))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].displayName").value("App Tester"))
+                .andExpect(jsonPath("$[0].reviewCount").value(0))
+                .andExpect(jsonPath("$[0].skills[0].name").value(skill.getName()))
+                .andExpect(jsonPath("$[0].email").doesNotExist());
+        mvc.perform(post(path).header("Authorization",token).contentType("application/json").content("{\"ids\":[]}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void discoverFiltersAndPaginatesPublicFields() throws Exception {
         String path = "/api/users/discover";
         mvc.perform(get(path)).andExpect(status().isUnauthorized());
